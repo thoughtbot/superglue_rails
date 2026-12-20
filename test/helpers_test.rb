@@ -25,9 +25,9 @@ class StreamsHelperTest < ActiveSupport::TestCase
     assert_equal "message_1", fragment_id(message)
   end
 
-  test "fragment_id returns broadcast_props_target_default for classes that define it" do
+  test "fragment_id returns broadcast_props_fragment_default for classes that define it" do
     klass = Class.new do
-      def self.broadcast_props_target_default
+      def self.broadcast_props_fragment_default
         "custom_target"
       end
     end
@@ -47,10 +47,10 @@ class StreamsHelperTest < ActiveSupport::TestCase
     assert_equal "123", fragment_id(123)
   end
 
-  test "fragment_id prioritizes to_key over broadcast_props_target_default" do
+  test "fragment_id prioritizes to_key over broadcast_props_fragment_default" do
     message = Message.new(id: 42, content: "test")
 
-    def message.broadcast_props_target_default
+    def message.broadcast_props_fragment_default
       "should_not_be_used"
     end
 
@@ -179,10 +179,10 @@ class BroadcastViewHelpersTest < ActiveSupport::TestCase
     end
   end
 
-  test "broadcast_prepend_props with save_target option" do
+  test "broadcast_prepend_props with save_as option" do
     template_content = <<~PROPS
       json.array! do
-        broadcast_prepend_props(model: @message, save_target: "custom_target")
+        broadcast_prepend_props(model: @message, save_as: "custom_target")
       end
     PROPS
 
@@ -221,10 +221,10 @@ class BroadcastViewHelpersTest < ActiveSupport::TestCase
     end
   end
 
-  test "broadcast_append_props with save_target option using model" do
+  test "broadcast_append_props with save_as option using model" do
     template_content = <<~PROPS
       json.array! do
-        broadcast_append_props(model: @message, save_target: @message)
+        broadcast_append_props(model: @message, save_as: @message)
       end
     PROPS
 
@@ -263,10 +263,10 @@ class BroadcastViewHelpersTest < ActiveSupport::TestCase
     end
   end
 
-  test "broadcast_action_props with custom action and target" do
+  test "broadcast_action_props with custom action and fragment" do
     template_content = <<~PROPS
       json.array! do
-        broadcast_action_props(action: "replace", model: @message, target: "custom_frag")
+        broadcast_action_props(action: "replace", model: @message, fragment: "custom_frag")
       end
     PROPS
 
@@ -287,7 +287,7 @@ class BroadcastViewHelpersTest < ActiveSupport::TestCase
   test "broadcast_action_props with partial and no model" do
     template_content = <<~PROPS
       json.array! do
-        broadcast_action_props(action: "update", partial: "messages/message", target: "msg_123", locals: {message: @message})
+        broadcast_action_props(action: "update", partial: "messages/message", fragment: "msg_123", locals: {message: @message})
       end
     PROPS
 
@@ -308,7 +308,7 @@ class BroadcastViewHelpersTest < ActiveSupport::TestCase
   test "broadcast_action_props raises error when no partial can be determined" do
     template_content = <<~PROPS
       json.array! do
-        broadcast_action_props(action: "update", target: "some_target")
+        broadcast_action_props(action: "update", fragment: "some_target")
       end
     PROPS
 
@@ -322,7 +322,7 @@ class BroadcastViewHelpersTest < ActiveSupport::TestCase
   test "broadcast methods pass through custom options" do
     template_content = <<~PROPS
       json.array! do
-        broadcast_prepend_props(model: @message, options: {target: "#messages", position: "afterbegin"})
+        broadcast_prepend_props(model: @message, options: {fragment: "#messages", position: "afterbegin"})
       end
     PROPS
 
@@ -332,7 +332,7 @@ class BroadcastViewHelpersTest < ActiveSupport::TestCase
       assert_equal(result, [{
         fragmentIds: ["messages"],
         handler: "prepend",
-        options: {target: "#messages", position: "afterbegin"},
+        options: {fragment: "#messages", position: "afterbegin"},
         data: {
           body: "Hello!"
         }
@@ -361,9 +361,9 @@ class BroadcastViewHelpersTest < ActiveSupport::TestCase
     end
   end
 
-  test "broadcast_action_props uses model.broadcast_props_target_default when no target provided" do
+  test "broadcast_action_props uses model.broadcast_props_fragment_default when no fragment provided" do
     custom_model = Message.new(id: 1, content: "Custom")
-    def custom_model.broadcast_props_target_default
+    def custom_model.broadcast_props_fragment_default
       "custom_messages"
     end
 
@@ -387,10 +387,10 @@ class BroadcastViewHelpersTest < ActiveSupport::TestCase
     end
   end
 
-  test "broadcast_action_props explicit target overrides broadcast_props_target_default" do
+  test "broadcast_action_props explicit fragment overrides broadcast_props_fragment_default" do
     template_content = <<~PROPS
       json.array! do
-        broadcast_action_props(action: "append", model: @message, target: "explicit_target")
+        broadcast_action_props(action: "append", model: @message, fragment: "explicit_target")
       end
     PROPS
 
@@ -408,7 +408,7 @@ class BroadcastViewHelpersTest < ActiveSupport::TestCase
     end
   end
 
-  test "broadcast_action_props handles model without broadcast_props_target_default method" do
+  test "broadcast_action_props handles model without broadcast_props_fragment_default method" do
     plain_model = Struct
       .new(:id, :content, :model_name)
       .new(id: 1, content: "Plain", model_name: OpenStruct.new(element: "plain"))
