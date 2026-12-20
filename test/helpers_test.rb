@@ -25,9 +25,9 @@ class StreamsHelperTest < ActiveSupport::TestCase
     assert_equal "message_1", fragment_id(message)
   end
 
-  test "fragment_id returns broadcast_target_default for classes that define it" do
+  test "fragment_id returns broadcast_props_target_default for classes that define it" do
     klass = Class.new do
-      def self.broadcast_target_default
+      def self.broadcast_props_target_default
         "custom_target"
       end
     end
@@ -47,10 +47,10 @@ class StreamsHelperTest < ActiveSupport::TestCase
     assert_equal "123", fragment_id(123)
   end
 
-  test "fragment_id prioritizes to_key over broadcast_target_default" do
+  test "fragment_id prioritizes to_key over broadcast_props_target_default" do
     message = Message.new(id: 42, content: "test")
 
-    def message.broadcast_target_default
+    def message.broadcast_props_target_default
       "should_not_be_used"
     end
 
@@ -361,9 +361,9 @@ class BroadcastViewHelpersTest < ActiveSupport::TestCase
     end
   end
 
-  test "broadcast_action_props uses model.broadcast_target_default when no target provided" do
+  test "broadcast_action_props uses model.broadcast_props_target_default when no target provided" do
     custom_model = Message.new(id: 1, content: "Custom")
-    def custom_model.broadcast_target_default
+    def custom_model.broadcast_props_target_default
       "custom_messages"
     end
 
@@ -387,7 +387,7 @@ class BroadcastViewHelpersTest < ActiveSupport::TestCase
     end
   end
 
-  test "broadcast_action_props explicit target overrides broadcast_target_default" do
+  test "broadcast_action_props explicit target overrides broadcast_props_target_default" do
     template_content = <<~PROPS
       json.array! do
         broadcast_action_props(action: "append", model: @message, target: "explicit_target")
@@ -408,7 +408,7 @@ class BroadcastViewHelpersTest < ActiveSupport::TestCase
     end
   end
 
-  test "broadcast_action_props handles model without broadcast_target_default method" do
+  test "broadcast_action_props handles model without broadcast_props_target_default method" do
     plain_model = Struct
       .new(:id, :content, :model_name)
       .new(id: 1, content: "Plain", model_name: OpenStruct.new(element: "plain"))

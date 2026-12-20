@@ -12,7 +12,7 @@ class BroadcastsTest < ApplicationSystemTestCase
     visit messages_path
 
     assert_broadcasts_text "Message 1", to: :messages do |text, target|
-      Message.create(content: text).broadcast_append_to(target)
+      Message.create(content: text).broadcast_append_props_to(target)
     end
   end
 
@@ -20,7 +20,7 @@ class BroadcastsTest < ApplicationSystemTestCase
     visit messages_path
 
     assert_broadcasts_text "Hello, with json: option", to: :messages do |text, target|
-      Message.create(content: "Ignored").broadcast_append_to(target, json: {body: text})
+      Message.create(content: "Ignored").broadcast_append_props_to(target, json: {body: text})
     end
   end
 
@@ -32,7 +32,7 @@ class BroadcastsTest < ApplicationSystemTestCase
     within(:element, id: "messages") { assert_no_text body }
     within(:element, id: "spotlight") { assert_no_text body }
 
-    Message.create(content: body).broadcast_action_to("messages", action: :append, options: {saveAs: "message-1"})
+    Message.create(content: body).broadcast_action_props_to("messages", action: :append, options: {saveAs: "message-1"})
 
     within(:element, id: "messages") { assert_text body }
     within(:element, id: "spotlight") { assert_text body }
@@ -47,7 +47,7 @@ class BroadcastsTest < ApplicationSystemTestCase
       within(:element, id: "messages") { assert_no_text body }
       within(:element, id: "spotlight") { assert_no_text body }
 
-      Message.create(content: body).broadcast_action_later_to("messages", action: :append, options: {saveAs: "message-1"})
+      Message.create(content: body).broadcast_action_props_later_to("messages", action: :append, options: {saveAs: "message-1"})
 
       within(:element, id: "messages") { assert_text body }
       within(:element, id: "spotlight") { assert_text body }
@@ -58,7 +58,7 @@ class BroadcastsTest < ApplicationSystemTestCase
     visit users_profiles_path
 
     assert_broadcasts_text "Profile 1", to: :users_profiles do |text, channel|
-      Users::Profile.new(id: 1, name: text).broadcast_update_to(channel, target: "profile")
+      Users::Profile.new(id: 1, name: text).broadcast_update_props_to(channel, target: "profile")
     end
   end
 
@@ -66,7 +66,7 @@ class BroadcastsTest < ApplicationSystemTestCase
     visit section_messages_path
 
     assert_broadcasts_text "In a section", to: :messages do |text|
-      Message.create(content: text).broadcast_append_to(:important_messages)
+      Message.create(content: text).broadcast_append_props_to(:important_messages)
     end
   end
 

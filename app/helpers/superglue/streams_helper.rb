@@ -13,8 +13,8 @@ module Superglue::StreamsHelper
   def fragment_id(value)
     if value.respond_to?(:to_key)
       ActionView::RecordIdentifier.dom_id(value)
-    elsif value.respond_to?(:broadcast_target_default)
-      value.broadcast_target_default
+    elsif value.respond_to?(:broadcast_props_target_default)
+      value.broadcast_props_target_default
     else
       value.to_s
     end
@@ -46,7 +46,7 @@ module Superglue::StreamsHelper
 
   def broadcast_action_props(action:, partial: nil, model: nil, target: nil, options: {}, **rendering)
     if model
-      target = model.broadcast_target_default if !target
+      target = model.broadcast_props_target_default if !target
 
       if model.respond_to?(:to_partial_path)
         rendering[:locals] = (rendering[:locals] || {}).reverse_merge(model.model_name.element.to_sym => model).compact
