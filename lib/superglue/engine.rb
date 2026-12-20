@@ -49,12 +49,16 @@ module Superglue
         if template.format == :html
           <<~RUBY
             controller.instance_variable_set(:@_active_template_virtual_path, "#{template.virtual_path}")
-            ctx = controller._ssr_context_block&.call
+            # Turbo's own fetches (visits, form submissions, prefetches) render
+            # the page from its JSON on the client, so skip SSR for them. Full
+            # page loads, including Hotwire Native cold boots, keep it.
+            turbo_request = request.headers["X-Turbo-Request-Id"].present?
+            ctx = controller._ssr_context_block&.call unless turbo_request
             if ctx
               controller.response.set_header("X-Superglue-SSR", "1")
               render(partial: "humid", locals: { ssr_context: ctx }).strip.html_safe
             else
-              if Rails.env.local?
+              if Rails.env.local? && !turbo_request
                 Rails.logger.warn "[Superglue] #{template.virtual_path}.html.#{template.handler} rendered without SSR. Set ssr_context in your controller to enable it."
               end
               ""
