@@ -71,7 +71,7 @@ export const buildVisitAndRemote: BuildVisitAndRemote = ({
          * This option overrides the `navigationAction` to allow a link click or
          * a form submission to replace history instead of the usual push.
          */
-        const navigationAction = !!dataset?.sgReplace
+        const navigationAction = dataset?.sgReplace !== undefined
           ? "replace"
           : result.navigationAction;
         navigateTo(result.pageKey, {

@@ -319,6 +319,20 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     refute_includes layout, "SUPERGLUE_INITIAL_PAGE_STATE"
   end
 
+  test "treats a data-sg-replace without a value as set" do
+    write_package_json
+    standalone_generator = generator([], [])
+
+    capture(:stdout) do
+      Dir.chdir(destination_root) do
+        standalone_generator.send(:resolve_choices)
+        standalone_generator.send(:copy_ts_files)
+      end
+    end
+
+    assert_file "app/javascript/application_visit.ts", /dataset\?\.sgReplace !== undefined/
+  end
+
   private
 
   def write_layout(title: false)
