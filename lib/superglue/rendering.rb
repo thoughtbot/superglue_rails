@@ -27,6 +27,39 @@ module Superglue
       super
     end
 
+    # The page JSON as an inert script in the body, so the HTML response is
+    # also a Turbo envelope: the Turbo navigator renders the page from it.
+    # json_escape keeps `</script>` and `<!--` out of it; its escapes are
+    # still valid JSON.
+    def superglue_page_script
+      if superglue_page?
+        escaped_json = ERB::Util.json_escape(superglue_page_json).html_safe
+        helpers.tag.script(escaped_json, type: "application/json", id: "superglue-page")
+      end
+    end
+
+    # The page JSON's `title`, for <title>. The props template renders in its
+    # own view context, so its content_for(:title) never reaches the layout.
+    def superglue_page_title
+      if superglue_page? && superglue_page_json.present?
+        JSON.parse(superglue_page_json)["title"]
+      end
+    end
+
+    # A Superglue page has a props template. Anything else, e.g. a plain ERB
+    # page, renders as plain HTML in the same layout, with no envelope.
+    def superglue_page?
+      options = @_render_options
+
+      if options.nil?
+        false
+      elsif @_superglue_page.nil?
+        @_superglue_page = template_exists?(options[:template], options[:prefixes], formats: [:json])
+      else
+        @_superglue_page
+      end
+    end
+
     def render_props
       if @_render_options
         options = @_render_options
@@ -41,6 +74,12 @@ module Superglue
       else
         ""
       end
+    end
+
+    private
+
+    def superglue_page_json
+      @_superglue_page_json ||= render_props
     end
   end
 end
