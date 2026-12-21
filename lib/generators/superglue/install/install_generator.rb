@@ -27,6 +27,12 @@ module Superglue
           "auto picks typia on TypeScript 7 or later (or when TypeScript is not installed yet) " \
           "and deepkit on TypeScript 6 or earlier."
 
+      class_option :turbo,
+        type: :boolean,
+        default: false,
+        desc: "Use the Turbo navigator: Turbo drives navigation (and Hotwire Native), " \
+          "and Superglue renders its pages with React."
+
       class_option :svgr,
         type: :boolean,
         default: true,
@@ -56,8 +62,7 @@ module Superglue
 
         copy_ssr_files
 
-        say "Copying application.json.props"
-        copy_file "#{__dir__}/templates/application.json.props", "app/views/layouts/application.json.props"
+        copy_props_layout
 
         say "Copying stream.json.props"
         copy_file "#{__dir__}/templates/stream.json.props", "app/views/layouts/stream.json.props"
@@ -120,6 +125,7 @@ module Superglue
         @typescript_major = detect_typescript_major
         @validator = resolve_validator
         @use_svgr = options["svgr"]
+        @use_turbo = options["turbo"]
       end
 
       def resolve_bundler
@@ -275,6 +281,7 @@ module Superglue
           say "  TypeScript: no (--typescript to enable)"
         end
         say "  SVGR:       #{@use_svgr ? "yes (--no-svgr to disable)" : "no (--svgr to enable)"}"
+        say "  Navigator:  #{@use_turbo ? "Turbo (without --turbo for the standalone navigator)" : "standalone (--turbo for the Turbo navigator)"}"
         say ""
       end
 
@@ -355,7 +362,7 @@ module Superglue
 
       def install_packages
         say "Installing Superglue and friends"
-        run "yarn add react react-dom @thoughtbot/superglue@^2.0.0-rc.3"
+        run "yarn add #{runtime_packages.join(" ")}"
 
         if @use_typescript
           typescript_dev_packages = ["@types/react-dom", "@types/react", "@types/node", "@thoughtbot/candy_wrapper@0.0.4", typescript_package]
@@ -389,19 +396,46 @@ module Superglue
         run "yarn add -D npm-run-all"
       end
 
-      def copy_ts_files
-        say "Copying application.tsx file to #{app_js_path}"
-        copy_file "#{__dir__}/templates/ts/application.tsx", "#{app_js_path}/application.tsx"
+      def runtime_packages
+        packages = ["react", "react-dom", "@thoughtbot/superglue@^2.0.0-rc.3"]
 
+        if @use_turbo
+          packages + ["@hotwired/turbo"]
+        else
+          packages
+        end
+      end
+
+      def copy_props_layout
+        props_layout = @use_turbo ? "turbo/application.json.props" : "application.json.props"
+
+        say "Copying application.json.props"
+        copy_file "#{__dir__}/templates/#{props_layout}", "app/views/layouts/application.json.props"
+      end
+
+      def copy_ts_files
         say "Copying flash.ts file to #{app_js_path}"
         copy_file "#{__dir__}/templates/ts/flash.ts", "#{app_js_path}/flash.ts"
 
-        say "Copying application_visit.ts file to #{app_js_path}"
-        copy_file "#{__dir__}/templates/ts/application_visit.ts", "#{app_js_path}/application_visit.ts"
+        if @use_turbo
+          say "Copying application.tsx (Turbo navigator) to #{app_js_path}"
+          copy_file "#{__dir__}/templates/ts/turbo/application.tsx", "#{app_js_path}/application.tsx"
+
+          say "Copying application_remote.ts file to #{app_js_path}"
+          copy_file "#{__dir__}/templates/ts/turbo/application_remote.ts", "#{app_js_path}/application_remote.ts"
+        else
+          say "Copying application.tsx file to #{app_js_path}"
+          copy_file "#{__dir__}/templates/ts/application.tsx", "#{app_js_path}/application.tsx"
+
+          say "Copying application_visit.ts file to #{app_js_path}"
+          copy_file "#{__dir__}/templates/ts/application_visit.ts", "#{app_js_path}/application_visit.ts"
+        end
+
+        layout_template = @use_turbo ? "ts/turbo/layout.tsx" : "ts/layout.tsx"
 
         say "Copying components to #{app_js_path}"
         copy_file "#{__dir__}/templates/ts/inputs.tsx", "#{app_js_path}/components/Inputs.tsx"
-        copy_file "#{__dir__}/templates/ts/layout.tsx", "#{app_js_path}/components/Layout.tsx"
+        copy_file "#{__dir__}/templates/#{layout_template}", "#{app_js_path}/components/Layout.tsx"
         copy_file "#{__dir__}/templates/ts/components.ts", "#{app_js_path}/components/index.ts"
 
         say "Copying tsconfig.json"
@@ -421,18 +455,28 @@ module Superglue
       end
 
       def copy_js_files
-        say "Copying application.jsx file to #{app_js_path}"
-        copy_file "#{__dir__}/templates/js/application.jsx", "#{app_js_path}/application.jsx"
-
         say "Copying flash.js file to #{app_js_path}"
         copy_file "#{__dir__}/templates/js/flash.js", "#{app_js_path}/flash.js"
 
-        say "Copying application_visit.js file to #{app_js_path}"
-        copy_file "#{__dir__}/templates/js/application_visit.js", "#{app_js_path}/application_visit.js"
+        if @use_turbo
+          say "Copying application.jsx (Turbo navigator) to #{app_js_path}"
+          copy_file "#{__dir__}/templates/js/turbo/application.jsx", "#{app_js_path}/application.jsx"
+
+          say "Copying application_remote.js file to #{app_js_path}"
+          copy_file "#{__dir__}/templates/js/turbo/application_remote.js", "#{app_js_path}/application_remote.js"
+        else
+          say "Copying application.jsx file to #{app_js_path}"
+          copy_file "#{__dir__}/templates/js/application.jsx", "#{app_js_path}/application.jsx"
+
+          say "Copying application_visit.js file to #{app_js_path}"
+          copy_file "#{__dir__}/templates/js/application_visit.js", "#{app_js_path}/application_visit.js"
+        end
+
+        layout_template = @use_turbo ? "js/turbo/layout.jsx" : "js/layout.jsx"
 
         say "Copying components to #{app_js_path}"
         copy_file "#{__dir__}/templates/js/inputs.jsx", "#{app_js_path}/components/Inputs.jsx"
-        copy_file "#{__dir__}/templates/js/layout.jsx", "#{app_js_path}/components/Layout.jsx"
+        copy_file "#{__dir__}/templates/#{layout_template}", "#{app_js_path}/components/Layout.jsx"
         copy_file "#{__dir__}/templates/js/components.js", "#{app_js_path}/components/index.js"
 
         say "Copying jsconfig.json"
@@ -458,6 +502,53 @@ module Superglue
       end
 
       def update_application_layout
+        if @use_turbo
+          update_application_layout_for_turbo
+        else
+          update_application_layout_for_standalone
+        end
+      end
+
+      # Every Superglue page's HTML is also a Turbo envelope: its page JSON in
+      # a body script, which the Turbo navigator renders the page from. Plain
+      # ERB pages share the layout and render as they are.
+      def update_application_layout_for_turbo
+        layout_path = "app/views/layouts/application.html.erb"
+        layout = File.read(File.join(destination_root, layout_path))
+        already_updated = layout.include?("superglue_page_script")
+
+        if already_updated
+          say "#{layout_path} is already a Turbo envelope"
+        else
+          gsub_file layout_path, "<title><%= content_for(:title)", "<title><%= superglue_page_title || content_for(:title)"
+
+          inject_into_file layout_path, before: /^\s*<%= javascript_include_tag/ do
+            <<-ERB
+    <% if superglue_page? %>
+      <%# Superglue pages: cached for restores, never shown as Turbo previews;
+          a same-page refresh (a redirect back) keeps the scroll. %>
+      <meta name="turbo-cache-control" content="no-preview">
+      <meta name="turbo-refresh-scroll" content="preserve">
+    <% end %>
+            ERB
+          end
+
+          gsub_file layout_path, /^[ \t]*<%= yield %>/ do |yield_line|
+            indent = yield_line[/\A[ \t]*/]
+
+            <<~ERB.chomp.gsub(/^/, indent)
+              <% if superglue_page? %>
+                <%= superglue_page_script %>
+                <div id="app"><%= yield %></div>
+              <% else %>
+                <%= yield %>
+              <% end %>
+            ERB
+          end
+        end
+      end
+
+      def update_application_layout_for_standalone
         layout_path = "app/views/layouts/application.html.erb"
 
         inject_into_file layout_path, before: /^\s*<%= javascript_include_tag/ do
@@ -510,13 +601,7 @@ module Superglue
           add_validator_to_ssr_build
         end
 
-        if @use_typescript
-          say "Copying server_rendering.tsx"
-          copy_file "#{__dir__}/templates/ssr/server_rendering.tsx", "#{app_js_path}/server_rendering.tsx"
-        else
-          say "Copying server_rendering.jsx"
-          copy_file "#{__dir__}/templates/ssr/server_rendering.jsx", "#{app_js_path}/server_rendering.jsx"
-        end
+        copy_server_rendering
 
         say "Adding build:web, build:dev, and build:watch scripts"
         web_build = case @bundler
@@ -549,6 +634,14 @@ module Superglue
             RUBY
           end
         end
+      end
+
+      def copy_server_rendering
+        ssr_ext = @use_typescript ? "tsx" : "jsx"
+        ssr_template = @use_turbo ? "ssr/turbo/server_rendering.#{ssr_ext}" : "ssr/server_rendering.#{ssr_ext}"
+
+        say "Copying server_rendering.#{ssr_ext}"
+        copy_file "#{__dir__}/templates/#{ssr_template}", "#{app_js_path}/server_rendering.#{ssr_ext}"
       end
 
       def add_validator_to_ssr_build

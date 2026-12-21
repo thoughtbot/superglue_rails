@@ -200,14 +200,135 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     assert_equal 1, layout.scan("SUPERGLUE_INITIAL_PAGE_STATE").size
   end
 
+  test "copies the Turbo navigator's entry, remote and layout with --turbo" do
+    write_package_json
+    turbo_generator = generator([], ["--turbo"])
+
+    capture(:stdout) do
+      Dir.chdir(destination_root) do
+        turbo_generator.send(:resolve_choices)
+        turbo_generator.send(:copy_ts_files)
+      end
+    end
+
+    assert_file "app/javascript/application.tsx", %r{from "@thoughtbot/superglue/turbo"}
+    assert_file "app/javascript/application.tsx", /import \* as Turbo from "@hotwired\/turbo"/
+    assert_file "app/javascript/application_remote.ts", /export const buildRemote: BuildRemote/
+    assert_file "app/javascript/components/Layout.tsx", /onClick=\{ujs\.onClick\} onSubmit=\{ujs\.onSubmit\}/
+    assert_no_file "app/javascript/application_visit.ts"
+  end
+
+  test "copies the JavaScript Turbo navigator files with --turbo --no-typescript" do
+    write_package_json
+    turbo_generator = generator([], ["--turbo", "--no-typescript"])
+
+    capture(:stdout) do
+      Dir.chdir(destination_root) do
+        turbo_generator.send(:resolve_choices)
+        turbo_generator.send(:copy_js_files)
+      end
+    end
+
+    assert_file "app/javascript/application.jsx", %r{from "@thoughtbot/superglue/turbo"}
+    assert_file "app/javascript/application_remote.js", /export const buildRemote/
+    assert_file "app/javascript/components/Layout.jsx", /ujs\.onClick/
+    assert_no_file "app/javascript/application_visit.js"
+  end
+
+  test "keeps the standalone navigator's files without --turbo" do
+    write_package_json
+    standalone_generator = generator([], [])
+
+    capture(:stdout) do
+      Dir.chdir(destination_root) do
+        standalone_generator.send(:resolve_choices)
+        standalone_generator.send(:copy_ts_files)
+      end
+    end
+
+    assert_file "app/javascript/application.tsx", %r{from "@thoughtbot/superglue";}
+    assert_file "app/javascript/application_visit.ts"
+    assert_no_file "app/javascript/application_remote.ts"
+  end
+
+  test "copies a props layout that digs for Turbo requests with --turbo" do
+    write_package_json
+    turbo_generator = generator([], ["--turbo"])
+
+    capture(:stdout) do
+      Dir.chdir(destination_root) do
+        turbo_generator.send(:resolve_choices)
+        turbo_generator.send(:copy_props_layout)
+      end
+    end
+
+    assert_file "app/views/layouts/application.json.props", /request\.headers\["X-Turbo-Request-Id"\]\.present\?/
+    assert_file "app/views/layouts/application.json.props", /json\.title/
+  end
+
+  test "copies a server renderer with the Turbo navigator's layout with --turbo" do
+    write_package_json
+    turbo_generator = generator([], ["--turbo"])
+
+    capture(:stdout) do
+      Dir.chdir(destination_root) do
+        turbo_generator.send(:resolve_choices)
+        turbo_generator.send(:copy_server_rendering)
+      end
+    end
+
+    assert_file "app/javascript/server_rendering.tsx", /<Layout ujs=\{ujs\}>/
+  end
+
+  test "installs Turbo with --turbo" do
+    write_package_json
+    turbo_generator = generator([], ["--turbo"])
+
+    Dir.chdir(destination_root) { turbo_generator.send(:resolve_choices) }
+
+    assert_includes turbo_generator.send(:runtime_packages), "@hotwired/turbo"
+  end
+
+  test "doesn't install Turbo without --turbo" do
+    write_package_json
+    standalone_generator = generator([], [])
+
+    Dir.chdir(destination_root) { standalone_generator.send(:resolve_choices) }
+
+    refute_includes standalone_generator.send(:runtime_packages), "@hotwired/turbo"
+  end
+
+  test "makes the layout a Turbo envelope with --turbo, only once" do
+    write_layout(title: true)
+    write_package_json
+    turbo_generator = generator([], ["--turbo"])
+
+    capture(:stdout) do
+      Dir.chdir(destination_root) do
+        turbo_generator.send(:resolve_choices)
+      end
+      2.times { turbo_generator.send(:update_application_layout) }
+    end
+
+    layout = File.read(File.join(destination_root, "app/views/layouts/application.html.erb"))
+    assert_equal 1, layout.scan("<%= superglue_page_script %>").size
+    assert_equal 1, layout.scan('<div id="app"><%= yield %></div>').size
+    assert_equal 2, layout.scan("<%= yield %>").size
+    assert_equal 1, layout.scan('<meta name="turbo-cache-control" content="no-preview">').size
+    assert_includes layout, "<title><%= superglue_page_title || content_for(:title) || \"App\" %></title>"
+    refute_includes layout, "SUPERGLUE_INITIAL_PAGE_STATE"
+  end
+
   private
 
-  def write_layout
+  def write_layout(title: false)
     layout_dir = File.join(destination_root, "app", "views", "layouts")
+    title_tag = title ? %(<title><%= content_for(:title) || "App" %></title>) : ""
     FileUtils.mkdir_p(layout_dir)
     File.write(File.join(layout_dir, "application.html.erb"), <<~ERB)
       <html>
         <head>
+          #{title_tag}
           <%= javascript_include_tag "application", "data-turbo-track": "reload", type: "module" %>
         </head>
         <body>
