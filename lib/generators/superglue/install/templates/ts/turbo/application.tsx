@@ -1,6 +1,6 @@
 import * as Turbo from "@hotwired/turbo";
 import { createApp } from "@thoughtbot/superglue/turbo";
-import { buildRemote } from "./application_remote";
+import { buildVisitAndRemote } from "./application_visit";
 import { pageIdentifierToPageComponent } from "./page_to_page_mapping";
 import { Layout } from "./components";
 
@@ -19,8 +19,9 @@ if (typeof window !== "undefined") {
       mapping: pageIdentifierToPageComponent,
       // Wraps every page. It gets the handlers for data-sg-remote.
       Layout,
-      // Wraps `remote`, e.g. for a progress bar or error handling
-      buildRemote,
+      // Wraps `visit` and `remote`, e.g. for error handling. A visit fetches
+      // the page as JSON; `navigateTo` then hands it to Turbo.
+      buildVisitAndRemote,
     });
   });
 }

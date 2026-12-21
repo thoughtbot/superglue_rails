@@ -417,19 +417,13 @@ module Superglue
         say "Copying flash.ts file to #{app_js_path}"
         copy_file "#{__dir__}/templates/ts/flash.ts", "#{app_js_path}/flash.ts"
 
-        if @use_turbo
-          say "Copying application.tsx (Turbo navigator) to #{app_js_path}"
-          copy_file "#{__dir__}/templates/ts/turbo/application.tsx", "#{app_js_path}/application.tsx"
+        application_template = @use_turbo ? "ts/turbo/application.tsx" : "ts/application.tsx"
 
-          say "Copying application_remote.ts file to #{app_js_path}"
-          copy_file "#{__dir__}/templates/ts/turbo/application_remote.ts", "#{app_js_path}/application_remote.ts"
-        else
-          say "Copying application.tsx file to #{app_js_path}"
-          copy_file "#{__dir__}/templates/ts/application.tsx", "#{app_js_path}/application.tsx"
+        say "Copying application.tsx file to #{app_js_path}"
+        copy_file "#{__dir__}/templates/#{application_template}", "#{app_js_path}/application.tsx"
 
-          say "Copying application_visit.ts file to #{app_js_path}"
-          copy_file "#{__dir__}/templates/ts/application_visit.ts", "#{app_js_path}/application_visit.ts"
-        end
+        say "Copying application_visit.ts file to #{app_js_path}"
+        copy_file "#{__dir__}/templates/ts/application_visit.ts", "#{app_js_path}/application_visit.ts"
 
         layout_template = @use_turbo ? "ts/turbo/layout.tsx" : "ts/layout.tsx"
 
@@ -458,19 +452,13 @@ module Superglue
         say "Copying flash.js file to #{app_js_path}"
         copy_file "#{__dir__}/templates/js/flash.js", "#{app_js_path}/flash.js"
 
-        if @use_turbo
-          say "Copying application.jsx (Turbo navigator) to #{app_js_path}"
-          copy_file "#{__dir__}/templates/js/turbo/application.jsx", "#{app_js_path}/application.jsx"
+        application_template = @use_turbo ? "js/turbo/application.jsx" : "js/application.jsx"
 
-          say "Copying application_remote.js file to #{app_js_path}"
-          copy_file "#{__dir__}/templates/js/turbo/application_remote.js", "#{app_js_path}/application_remote.js"
-        else
-          say "Copying application.jsx file to #{app_js_path}"
-          copy_file "#{__dir__}/templates/js/application.jsx", "#{app_js_path}/application.jsx"
+        say "Copying application.jsx file to #{app_js_path}"
+        copy_file "#{__dir__}/templates/#{application_template}", "#{app_js_path}/application.jsx"
 
-          say "Copying application_visit.js file to #{app_js_path}"
-          copy_file "#{__dir__}/templates/js/application_visit.js", "#{app_js_path}/application_visit.js"
-        end
+        say "Copying application_visit.js file to #{app_js_path}"
+        copy_file "#{__dir__}/templates/js/application_visit.js", "#{app_js_path}/application_visit.js"
 
         layout_template = @use_turbo ? "js/turbo/layout.jsx" : "js/layout.jsx"
 

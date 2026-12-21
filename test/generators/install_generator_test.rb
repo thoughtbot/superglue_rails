@@ -200,7 +200,7 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     assert_equal 1, layout.scan("SUPERGLUE_INITIAL_PAGE_STATE").size
   end
 
-  test "copies the Turbo navigator's entry, remote and layout with --turbo" do
+  test "copies the Turbo navigator's entry, visit and layout with --turbo" do
     write_package_json
     turbo_generator = generator([], ["--turbo"])
 
@@ -213,9 +213,10 @@ class InstallGeneratorTest < Rails::Generators::TestCase
 
     assert_file "app/javascript/application.tsx", %r{from "@thoughtbot/superglue/turbo"}
     assert_file "app/javascript/application.tsx", /import \* as Turbo from "@hotwired\/turbo"/
-    assert_file "app/javascript/application_remote.ts", /export const buildRemote: BuildRemote/
+    assert_file "app/javascript/application.tsx", /buildVisitAndRemote,/
+    assert_file "app/javascript/application_visit.ts", /export const buildVisitAndRemote: BuildVisitAndRemote/
     assert_file "app/javascript/components/Layout.tsx", /onClick=\{ujs\.onClick\} onSubmit=\{ujs\.onSubmit\}/
-    assert_no_file "app/javascript/application_visit.ts"
+    assert_no_file "app/javascript/application_remote.ts"
   end
 
   test "copies the JavaScript Turbo navigator files with --turbo --no-typescript" do
@@ -230,9 +231,10 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     end
 
     assert_file "app/javascript/application.jsx", %r{from "@thoughtbot/superglue/turbo"}
-    assert_file "app/javascript/application_remote.js", /export const buildRemote/
+    assert_file "app/javascript/application.jsx", /buildVisitAndRemote,/
+    assert_file "app/javascript/application_visit.js", /export const buildVisitAndRemote/
     assert_file "app/javascript/components/Layout.jsx", /ujs\.onClick/
-    assert_no_file "app/javascript/application_visit.js"
+    assert_no_file "app/javascript/application_remote.js"
   end
 
   test "keeps the standalone navigator's files without --turbo" do
@@ -248,10 +250,12 @@ class InstallGeneratorTest < Rails::Generators::TestCase
 
     assert_file "app/javascript/application.tsx", %r{from "@thoughtbot/superglue";}
     assert_file "app/javascript/application_visit.ts"
-    assert_no_file "app/javascript/application_remote.ts"
+    assert_file "app/javascript/components/Layout.tsx" do |layout|
+      refute_includes layout, "ujs"
+    end
   end
 
-  test "copies a props layout that digs for Turbo requests with --turbo" do
+  test "copies a props layout with the page title, digging only for JSON, with --turbo" do
     write_package_json
     turbo_generator = generator([], ["--turbo"])
 
@@ -262,8 +266,11 @@ class InstallGeneratorTest < Rails::Generators::TestCase
       end
     end
 
-    assert_file "app/views/layouts/application.json.props", /request\.headers\["X-Turbo-Request-Id"\]\.present\?/
     assert_file "app/views/layouts/application.json.props", /json\.title/
+    assert_file "app/views/layouts/application.json.props" do |props_layout|
+      refute_includes props_layout, "X-Turbo-Request-Id"
+      assert_includes props_layout, "path = request.format.json? ? param_to_dig_path(params[:props_at]) : nil"
+    end
   end
 
   test "copies a server renderer with the Turbo navigator's layout with --turbo" do

@@ -1,8 +1,4 @@
-# Superglue's JSON requests dig, and so do Turbo's when a visit digs:
-# Superglue adds props_at to the request only. A full page load of a
-# props_at URL still renders the whole page.
-digs = request.format.json? || request.headers["X-Turbo-Request-Id"].present?
-path = digs ? param_to_dig_path(params[:props_at]) : nil
+path = request.format.json? ? param_to_dig_path(params[:props_at]) : nil
 
 json.data(dig: path) do
   yield json
@@ -31,7 +27,7 @@ json.renderedAt Time.now.to_i
 
 json.flash flash.to_h
 
-# The page title, for <title> in your layout (superglue_page_title) and for
-# Turbo's visits. content_for HTML-escapes its value; the JSON wants the
+# The page title, for <title> in your layout (superglue_page_title) and the
+# Turbo envelopes navigateTo builds. content_for HTML-escapes its value; the JSON wants the
 # plain text.
 json.title CGI.unescapeHTML(content_for(:title)) if content_for?(:title)
