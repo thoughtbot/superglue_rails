@@ -4,8 +4,8 @@ class Comment < ApplicationRecord
 
   validates :body, presence: true
 
-  broadcasts_to ->(comment) { [comment.article, :comments] },
-    target: ->(comment) { "article_#{comment.article_id}_comments" },
+  broadcasts_props_to ->(comment) { [comment.article, :comments] },
+    fragment: ->(comment) { "article_#{comment.article_id}_comments" },
     partial: "comments/different_comment",
     locals: {highlight: true}
 end

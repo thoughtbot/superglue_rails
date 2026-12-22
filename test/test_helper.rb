@@ -22,10 +22,10 @@ class ActionCable::Channel::TestCase
   include ActionViewTestCaseExtensions
 end
 
-def render_props(action, partial:, locals: {}, target: nil, targets: nil, options: {})
-  targets = target ? [target] : targets
-  if options[:save_target]
-    options[:saveAs] = options.delete(:save_target)
+def render_props(action, partial:, locals: {}, fragment: nil, fragments: nil, options: {})
+  fragments = fragment ? [fragment] : fragments
+  if options[:save_as]
+    options[:saveAs] = options.delete(:save_as)
   end
 
   if locals[:json]
@@ -34,7 +34,7 @@ def render_props(action, partial:, locals: {}, target: nil, targets: nil, option
       partial: "superglue/layouts/stream_message",
       locals: locals.merge({
         broadcast_json: json,
-        broadcast_target_keys: targets,
+        broadcast_fragment_ids: fragments,
         broadcast_action: action,
         broadcast_options: options
       })
@@ -45,7 +45,7 @@ def render_props(action, partial:, locals: {}, target: nil, targets: nil, option
       partial: partial,
       layout: "superglue/layouts/stream_message",
       locals: locals.merge({
-        broadcast_target_keys: targets,
+        broadcast_fragment_ids: fragments,
         broadcast_action: action,
         broadcast_options: options
       })

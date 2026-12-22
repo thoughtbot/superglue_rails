@@ -14,19 +14,19 @@ module Superglue::Streams::Broadcasts
     broadcast_action_to(*streamables, action: :prepend, **opts)
   end
 
-  def broadcast_action_to(*streamables, action:, target: nil, targets: nil, save_target: nil, options: {}, **rendering)
+  def broadcast_action_to(*streamables, action:, fragment: nil, fragments: nil, save_as: nil, options: {}, **rendering)
     locals = rendering[:locals] || {}
-    targets = (target ? [target] : targets)
+    fragments = (fragment ? [fragment] : fragments)
 
-    targets = targets.map do |item|
+    fragments = fragments.map do |item|
       convert_to_superglue_fragment_id(item)
     end
 
-    if save_target
-      options[:saveAs] = convert_to_superglue_fragment_id(save_target)
+    if save_as
+      options[:saveAs] = convert_to_superglue_fragment_id(save_as)
     end
 
-    locals[:broadcast_target_keys] = targets
+    locals[:broadcast_fragment_ids] = fragments
     locals[:broadcast_action] = action
     locals[:broadcast_options] = options
     rendering[:locals] = locals
@@ -46,22 +46,22 @@ module Superglue::Streams::Broadcasts
     broadcast_action_later_to(*streamables, action: :prepend, **opts)
   end
 
-  def broadcast_action_later_to(*streamables, action:, target: nil, targets: nil, save_target: nil, options: {}, **rendering)
+  def broadcast_action_later_to(*streamables, action:, fragment: nil, fragments: nil, save_as: nil, options: {}, **rendering)
     streamables.flatten!
     streamables.compact_blank!
 
     return unless streamables.present?
 
-    targets = (target ? [target] : targets).map do |item|
+    fragments = (fragment ? [fragment] : fragments).map do |item|
       convert_to_superglue_fragment_id(item)
     end
 
-    if save_target
-      options[:saveAs] = convert_to_superglue_fragment_id(save_target)
+    if save_as
+      options[:saveAs] = convert_to_superglue_fragment_id(save_as)
     end
 
     Superglue::Streams::ActionBroadcastJob.perform_later \
-      stream_name_from(streamables), action: action, targets: targets, options: options, **rendering
+      stream_name_from(streamables), action: action, fragments: fragments, options: options, **rendering
   end
 
   def broadcast_stream_to(*streamables, content:)
@@ -75,12 +75,12 @@ module Superglue::Streams::Broadcasts
 
   private
 
-  def convert_to_superglue_fragment_id(target)
-    target_array = Array.wrap(target)
+  def convert_to_superglue_fragment_id(fragment)
+    target_array = Array.wrap(fragment)
     if target_array.any? { |value| value.respond_to?(:to_key) }
       ActionView::RecordIdentifier.dom_id(*target_array)
     else
-      target
+      fragment
     end
   end
 
