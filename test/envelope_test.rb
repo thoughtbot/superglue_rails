@@ -15,7 +15,7 @@ end
 class EnvelopeTest < ActionController::TestCase
   tests TurboEnvelopeController
 
-  ENVELOPE = %r{<script type="application/json" id="superglue-page">(.*?)</script>}m
+  ENVELOPE = %r{<script type="application/json" id="__SUPERGLUE_PAGE__">(.*?)</script>}m
 
   setup do
     @routes = ActionDispatch::Routing::RouteSet.new.tap do |routes|

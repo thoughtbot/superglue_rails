@@ -34,7 +34,7 @@ module Superglue
     def superglue_page_script
       if superglue_page?
         escaped_json = ERB::Util.json_escape(superglue_page_json).html_safe
-        helpers.tag.script(escaped_json, type: "application/json", id: "superglue-page")
+        helpers.tag.script(escaped_json, type: "application/json", id: "__SUPERGLUE_PAGE__")
       end
     end
 
