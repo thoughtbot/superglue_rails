@@ -10,18 +10,24 @@ class TurboEnvelopeController < ApplicationController
 
   def plain
   end
+
+  def create
+    render :page, status: :unprocessable_entity
+  end
 end
 
 class EnvelopeTest < ActionController::TestCase
   tests TurboEnvelopeController
 
-  ENVELOPE = %r{<script type="application/json" id="__SUPERGLUE_PAGE__">(.*?)</script>}m
+  ENVELOPE = %r{<script type="application/json" id="__SUPERGLUE_PAGE__"[^>]*>(.*?)</script>}m
+  SCRIPT_TAG = %r{<script type="application/json" id="__SUPERGLUE_PAGE__"[^>]*>}
 
   setup do
     @routes = ActionDispatch::Routing::RouteSet.new.tap do |routes|
       routes.draw do
         get "page", to: "turbo_envelope#page"
         get "plain", to: "turbo_envelope#plain"
+        post "page", to: "turbo_envelope#create"
       end
     end
   end
@@ -71,5 +77,19 @@ class EnvelopeTest < ActionController::TestCase
     page = JSON.parse(@response.body[ENVELOPE, 1])
 
     assert_equal "</script><!-- john", page.dig("data", "author")
+  end
+
+  test "a GET's script names its page, query included" do
+    get :page, params: {tab: "recent"}
+
+    assert_includes @response.body[SCRIPT_TAG], %(data-sg-page-key="/page?tab=recent")
+  end
+
+  test "a non-GET's script names no page" do
+    post :create
+
+    assert_response 422
+    assert_match ENVELOPE, @response.body
+    refute_includes @response.body[SCRIPT_TAG], "data-sg-page-key"
   end
 end

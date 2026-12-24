@@ -31,10 +31,24 @@ module Superglue
     # also a Turbo envelope: the Turbo navigator renders the page from it.
     # json_escape keeps `</script>` and `<!--` out of it; its escapes are
     # still valid JSON.
+    #
+    # A GET's page belongs to the URL it was requested at: after a redirect,
+    # the final one, which Turbo only shows once it has rendered. The script
+    # names it in data-sg-page-key. A non-GET renders in place or redirects,
+    # so its page is the one Turbo shows, and the script names none. Behind a
+    # proxy that rewrites paths, request.fullpath must still match the
+    # browser's URL.
     def superglue_page_script
       if superglue_page?
         escaped_json = ERB::Util.json_escape(superglue_page_json).html_safe
-        helpers.tag.script(escaped_json, type: "application/json", id: "__SUPERGLUE_PAGE__")
+        page_key = request.fullpath if request.get?
+
+        helpers.tag.script(
+          escaped_json,
+          type: "application/json",
+          id: "__SUPERGLUE_PAGE__",
+          data: {sg_page_key: page_key}
+        )
       end
     end
 
