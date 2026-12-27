@@ -212,7 +212,7 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     end
 
     assert_file "app/javascript/application.tsx", %r{from "@thoughtbot/superglue/turbo"}
-    assert_file "app/javascript/application.tsx", /import \* as Turbo from "@hotwired\/turbo"/
+    assert_file "app/javascript/application.tsx", /^import "@hotwired\/turbo";$/
     assert_file "app/javascript/application.tsx", /buildVisitAndRemote,/
     assert_file "app/javascript/application_visit.ts", /export const buildVisitAndRemote: BuildVisitAndRemote/
     assert_file "app/javascript/application.tsx", /start\(\(\) => \(/
@@ -287,6 +287,7 @@ class InstallGeneratorTest < Rails::Generators::TestCase
       end
     end
 
+    assert_file "app/javascript/server_rendering.tsx", %r{import \{ createApp \} from "@thoughtbot/superglue/turbo"}
     assert_file "app/javascript/server_rendering.tsx", /<Layout onClick=\{ujs\.onClick\} onSubmit=\{ujs\.onSubmit\}>/
   end
 

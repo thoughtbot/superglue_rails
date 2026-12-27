@@ -1,4 +1,5 @@
-import * as Turbo from "@hotwired/turbo";
+// Sets window.Turbo, which createApp uses.
+import "@hotwired/turbo";
 import { createApp } from "@thoughtbot/superglue/turbo";
 import { buildVisitAndRemote } from "./application_visit";
 import { pageIdentifierToPageComponent } from "./page_to_page_mapping";
@@ -12,7 +13,6 @@ import { Layout } from "./components";
 if (typeof window !== "undefined") {
   document.addEventListener("DOMContentLoaded", function () {
     const { Provider, Outlet, ujs, start } = createApp({
-      Turbo,
       // The base url prefixed to all calls made by `visit` and `remote`.
       baseUrl: window.location.origin,
       // Mapping between the page identifier to page component
