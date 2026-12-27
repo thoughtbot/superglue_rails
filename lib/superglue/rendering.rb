@@ -52,14 +52,6 @@ module Superglue
       end
     end
 
-    # The page JSON's `title`, for <title>. The props template renders in its
-    # own view context, so its content_for(:title) never reaches the layout.
-    def superglue_page_title
-      if superglue_page? && superglue_page_json.present?
-        JSON.parse(superglue_page_json)["title"]
-      end
-    end
-
     # A Superglue page has a props template. Anything else, e.g. a plain ERB
     # page, renders as plain HTML in the same layout, with no envelope.
     def superglue_page?

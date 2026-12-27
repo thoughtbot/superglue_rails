@@ -508,8 +508,6 @@ module Superglue
         if already_updated
           say "#{layout_path} is already a Turbo envelope"
         else
-          gsub_file layout_path, "<title><%= content_for(:title)", "<title><%= superglue_page_title || content_for(:title)"
-
           inject_into_file layout_path, before: /^\s*<%= javascript_include_tag/ do
             <<-ERB
     <% if superglue_page? %>

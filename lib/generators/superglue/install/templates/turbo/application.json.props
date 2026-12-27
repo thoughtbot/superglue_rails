@@ -26,8 +26,3 @@ json.restoreStrategy 'fromCacheAndRevisitInBackground'
 json.renderedAt Time.now.to_i
 
 json.flash flash.to_h
-
-# The page title, for <title> in your layout (superglue_page_title) and the
-# Turbo envelopes navigateTo builds. content_for HTML-escapes its value; the JSON wants the
-# plain text.
-json.title CGI.unescapeHTML(content_for(:title)) if content_for?(:title)

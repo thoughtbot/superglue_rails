@@ -52,12 +52,6 @@ class EnvelopeTest < ActionController::TestCase
     refute_includes script, "<!--"
   end
 
-  test "the page's title reaches <title>" do
-    get :page
-
-    assert_includes @response.body, "<title>Hi &lt;/script&gt;&lt;!-- &amp; co</title>"
-  end
-
   test "a plain ERB page in the same layout is no envelope" do
     get :plain
 

@@ -9,7 +9,6 @@ module Superglue
       base.helper_method :param_to_dig_path
       base.helper_method :render_props
       base.helper_method :superglue_page_script
-      base.helper_method :superglue_page_title
       base.helper_method :superglue_page?
     end
   end

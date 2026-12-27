@@ -1,3 +1,2 @@
 json.data { yield json }
 json.componentIdentifier active_template_virtual_path
-json.title "Hi </script><!-- & co"

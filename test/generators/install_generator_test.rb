@@ -255,7 +255,7 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     end
   end
 
-  test "copies a props layout with the page title, digging only for JSON, with --turbo" do
+  test "copies a props layout digging only for JSON, with --turbo" do
     write_package_json
     turbo_generator = generator([], ["--turbo"])
 
@@ -266,8 +266,8 @@ class InstallGeneratorTest < Rails::Generators::TestCase
       end
     end
 
-    assert_file "app/views/layouts/application.json.props", /json\.title/
     assert_file "app/views/layouts/application.json.props" do |props_layout|
+      refute_includes props_layout, "json.title"
       refute_includes props_layout, "X-Turbo-Request-Id"
       assert_includes props_layout, "path = request.format.json? ? param_to_dig_path(params[:props_at]) : nil"
     end
@@ -322,7 +322,7 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     assert_equal 1, layout.scan('<div id="app"><%= yield %></div>').size
     assert_equal 2, layout.scan("<%= yield %>").size
     assert_equal 1, layout.scan('<meta name="turbo-cache-control" content="no-preview">').size
-    assert_includes layout, "<title><%= superglue_page_title || content_for(:title) || \"App\" %></title>"
+    assert_includes layout, "<title><%= content_for(:title) || \"App\" %></title>"
     refute_includes layout, "SUPERGLUE_INITIAL_PAGE_STATE"
   end
 
