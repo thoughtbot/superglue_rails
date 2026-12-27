@@ -79,17 +79,17 @@ class EnvelopeTest < ActionController::TestCase
     assert_equal "</script><!-- john", page.dig("data", "author")
   end
 
-  test "a GET's script names its page, query included" do
+  test "a GET's script carries its response path, query included" do
     get :page, params: {tab: "recent"}
 
-    assert_includes @response.body[SCRIPT_TAG], %(data-sg-page-key="/page?tab=recent")
+    assert_includes @response.body[SCRIPT_TAG], %(data-sg-response-path="/page?tab=recent")
   end
 
-  test "a non-GET's script names no page" do
+  test "a non-GET's script carries no response path" do
     post :create
 
     assert_response 422
     assert_match ENVELOPE, @response.body
-    refute_includes @response.body[SCRIPT_TAG], "data-sg-page-key"
+    refute_includes @response.body[SCRIPT_TAG], "data-sg-response-path"
   end
 end
