@@ -215,7 +215,9 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     assert_file "app/javascript/application.tsx", /import \* as Turbo from "@hotwired\/turbo"/
     assert_file "app/javascript/application.tsx", /buildVisitAndRemote,/
     assert_file "app/javascript/application_visit.ts", /export const buildVisitAndRemote: BuildVisitAndRemote/
-    assert_file "app/javascript/components/Layout.tsx", /onClick=\{ujs\.onClick\} onSubmit=\{ujs\.onSubmit\}/
+    assert_file "app/javascript/application.tsx", /start\(\(\) => \(/
+    assert_file "app/javascript/application.tsx", /<Layout onClick=\{ujs\.onClick\} onSubmit=\{ujs\.onSubmit\}>/
+    assert_file "app/javascript/components/Layout.tsx", /<div onClick=\{onClick\} onSubmit=\{onSubmit\}>/
     assert_no_file "app/javascript/application_remote.ts"
   end
 
@@ -233,7 +235,8 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     assert_file "app/javascript/application.jsx", %r{from "@thoughtbot/superglue/turbo"}
     assert_file "app/javascript/application.jsx", /buildVisitAndRemote,/
     assert_file "app/javascript/application_visit.js", /export const buildVisitAndRemote/
-    assert_file "app/javascript/components/Layout.jsx", /ujs\.onClick/
+    assert_file "app/javascript/application.jsx", /<Layout onClick=\{ujs\.onClick\} onSubmit=\{ujs\.onSubmit\}>/
+    assert_file "app/javascript/components/Layout.jsx", /<div onClick=\{onClick\} onSubmit=\{onSubmit\}>/
     assert_no_file "app/javascript/application_remote.js"
   end
 
@@ -284,7 +287,7 @@ class InstallGeneratorTest < Rails::Generators::TestCase
       end
     end
 
-    assert_file "app/javascript/server_rendering.tsx", /<Layout ujs=\{ujs\}>/
+    assert_file "app/javascript/server_rendering.tsx", /<Layout onClick=\{ujs\.onClick\} onSubmit=\{ujs\.onSubmit\}>/
   end
 
   test "installs Turbo with --turbo" do

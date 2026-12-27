@@ -425,11 +425,9 @@ module Superglue
         say "Copying application_visit.ts file to #{app_js_path}"
         copy_file "#{__dir__}/templates/ts/application_visit.ts", "#{app_js_path}/application_visit.ts"
 
-        layout_template = @use_turbo ? "ts/turbo/layout.tsx" : "ts/layout.tsx"
-
         say "Copying components to #{app_js_path}"
         copy_file "#{__dir__}/templates/ts/inputs.tsx", "#{app_js_path}/components/Inputs.tsx"
-        copy_file "#{__dir__}/templates/#{layout_template}", "#{app_js_path}/components/Layout.tsx"
+        copy_file "#{__dir__}/templates/ts/layout.tsx", "#{app_js_path}/components/Layout.tsx"
         copy_file "#{__dir__}/templates/ts/components.ts", "#{app_js_path}/components/index.ts"
 
         say "Copying tsconfig.json"
@@ -460,11 +458,9 @@ module Superglue
         say "Copying application_visit.js file to #{app_js_path}"
         copy_file "#{__dir__}/templates/js/application_visit.js", "#{app_js_path}/application_visit.js"
 
-        layout_template = @use_turbo ? "js/turbo/layout.jsx" : "js/layout.jsx"
-
         say "Copying components to #{app_js_path}"
         copy_file "#{__dir__}/templates/js/inputs.jsx", "#{app_js_path}/components/Inputs.jsx"
-        copy_file "#{__dir__}/templates/#{layout_template}", "#{app_js_path}/components/Layout.jsx"
+        copy_file "#{__dir__}/templates/js/layout.jsx", "#{app_js_path}/components/Layout.jsx"
         copy_file "#{__dir__}/templates/js/components.js", "#{app_js_path}/components/index.js"
 
         say "Copying jsconfig.json"

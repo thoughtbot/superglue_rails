@@ -11,17 +11,26 @@ import { Layout } from "./components";
  */
 if (typeof window !== "undefined") {
   document.addEventListener("DOMContentLoaded", function () {
-    createApp({
+    const { Provider, Outlet, ujs, start } = createApp({
       Turbo,
       // The base url prefixed to all calls made by `visit` and `remote`.
       baseUrl: window.location.origin,
       // Mapping between the page identifier to page component
       mapping: pageIdentifierToPageComponent,
-      // Wraps every page. It gets the handlers for data-sg-remote.
-      Layout,
       // Wraps `visit` and `remote`, e.g. for error handling. A visit fetches
       // the page as JSON; `navigateTo` then hands it to Turbo.
       buildVisitAndRemote,
     });
+
+    // Your tree, which Superglue mounts on every Superglue page. `ujs`
+    // handles data-sg-remote and data-sg-visit inside the element that gets
+    // its handlers.
+    start(() => (
+      <Provider>
+        <Layout onClick={ujs.onClick} onSubmit={ujs.onSubmit}>
+          <Outlet />
+        </Layout>
+      </Provider>
+    ));
   });
 }

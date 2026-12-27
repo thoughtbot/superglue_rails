@@ -19,7 +19,7 @@ setHumidRenderer((json, baseUrl, path) => {
 
   return renderToString(
     <Provider>
-      <Layout ujs={ujs}>
+      <Layout onClick={ujs.onClick} onSubmit={ujs.onSubmit}>
         <Outlet />
       </Layout>
     </Provider>,
