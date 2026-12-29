@@ -33,7 +33,8 @@ if (typeof window !== "undefined" && window.SUPERGLUE_INITIAL_PAGE_STATE) {
         </Provider>
       )
 
-      if (appEl.hasChildNodes()) {
+      // Server rendered markup to hydrate; whitespace alone isn't.
+      if (appEl.firstElementChild) {
         hydrateRoot(appEl, app)
       } else {
         createRoot(appEl).render(app)
