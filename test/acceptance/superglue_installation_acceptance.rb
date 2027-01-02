@@ -268,7 +268,7 @@ class SuperglueInstallationTest < Minitest::Test
 
     # Application entry has hydration auto-detect
     app_entry = File.read("app/javascript/application.#{ext}")
-    assert_includes app_entry, "hasChildNodes", "Application entry should have hydration auto-detect"
+    assert_includes app_entry, "firstElementChild", "Application entry should have hydration auto-detect"
     assert_includes app_entry, "hydrateRoot", "Application entry should import hydrateRoot"
   end
 
