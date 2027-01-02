@@ -19,6 +19,9 @@ USE_TYPESCRIPT = ENV["USE_TYPESCRIPT"] == "1"
 # none (--no-validator), auto (the generator's default), deepkit or typia
 VALIDATOR = ENV.fetch("VALIDATOR", "none")
 USE_SVGR = ENV["USE_SVGR"] == "1"
+# turbo (--turbo, the generator's default) or standalone (--no-turbo)
+NAVIGATOR = ENV.fetch("NAVIGATOR", "turbo")
+USE_TURBO = NAVIGATOR == "turbo"
 
 Minitest.load_plugins
 
@@ -118,8 +121,9 @@ class SuperglueInstallationTest < Minitest::Test
     end
     svgr_flag = USE_SVGR ? "--svgr" : "--no-svgr"
     typescript_flag = USE_TYPESCRIPT ? "--typescript" : "--no-typescript"
+    turbo_flag = USE_TURBO ? "--turbo" : "--no-turbo"
 
-    ["--bundler=#{bundler}", validator_flag, svgr_flag, typescript_flag].compact.join(" ")
+    ["--bundler=#{bundler}", validator_flag, svgr_flag, typescript_flag, turbo_flag].compact.join(" ")
   end
 
   def generate_test_app(app_name, bundler: "esbuild")
@@ -266,10 +270,23 @@ class SuperglueInstallationTest < Minitest::Test
     # Controller should not have use_jsx_rendering_defaults
     refute_includes app_controller, "use_jsx_rendering_defaults", "Should not inject use_jsx_rendering_defaults"
 
-    # Application entry has hydration auto-detect
     app_entry = File.read("app/javascript/application.#{ext}")
-    assert_includes app_entry, "firstElementChild", "Application entry should have hydration auto-detect"
-    assert_includes app_entry, "hydrateRoot", "Application entry should import hydrateRoot"
+    server_entry = File.read("app/javascript/server_rendering.#{ext}")
+    layout = File.read("app/views/layouts/application.html.erb")
+
+    if USE_TURBO
+      # The Turbo navigator mounts (or hydrates) the tree passed to start, and
+      # renders pages from the page script in the layout.
+      assert_includes app_entry, "@thoughtbot/superglue/turbo", "Application entry should use the Turbo navigator"
+      assert_includes app_entry, "start(", "Application entry should pass its tree to start"
+      assert_includes server_entry, "@thoughtbot/superglue/turbo", "Server renderer should use the Turbo navigator"
+      assert_includes layout, "superglue_page_script", "Layout should write the page script"
+    else
+      # Application entry has hydration auto-detect
+      assert_includes app_entry, "firstElementChild", "Application entry should have hydration auto-detect"
+      assert_includes app_entry, "hydrateRoot", "Application entry should import hydrateRoot"
+      refute_includes layout, "superglue_page_script", "Layout should not write the page script"
+    end
   end
 
   def setup_ssr_test_app(app_name, bundler:)
