@@ -240,9 +240,9 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     assert_no_file "app/javascript/application_remote.js"
   end
 
-  test "keeps the standalone navigator's files without --turbo" do
+  test "keeps the standalone navigator's files with --no-turbo" do
     write_package_json
-    standalone_generator = generator([], [])
+    standalone_generator = generator([], ["--no-turbo"])
 
     capture(:stdout) do
       Dir.chdir(destination_root) do
@@ -300,9 +300,24 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     assert_includes turbo_generator.send(:runtime_packages), "@hotwired/turbo"
   end
 
-  test "doesn't install Turbo without --turbo" do
+  test "uses the Turbo navigator by default" do
     write_package_json
-    standalone_generator = generator([], [])
+    default_generator = generator([], [])
+
+    capture(:stdout) do
+      Dir.chdir(destination_root) do
+        default_generator.send(:resolve_choices)
+        default_generator.send(:copy_ts_files)
+      end
+    end
+
+    assert_includes default_generator.send(:runtime_packages), "@hotwired/turbo"
+    assert_file "app/javascript/application.tsx", %r{from "@thoughtbot/superglue/turbo"}
+  end
+
+  test "doesn't install Turbo with --no-turbo" do
+    write_package_json
+    standalone_generator = generator([], ["--no-turbo"])
 
     Dir.chdir(destination_root) { standalone_generator.send(:resolve_choices) }
 
@@ -332,7 +347,7 @@ class InstallGeneratorTest < Rails::Generators::TestCase
 
   test "treats a data-sg-replace without a value as set" do
     write_package_json
-    standalone_generator = generator([], [])
+    standalone_generator = generator([], ["--no-turbo"])
 
     capture(:stdout) do
       Dir.chdir(destination_root) do

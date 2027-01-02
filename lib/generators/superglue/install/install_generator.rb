@@ -29,9 +29,9 @@ module Superglue
 
       class_option :turbo,
         type: :boolean,
-        default: false,
+        default: true,
         desc: "Use the Turbo navigator: Turbo drives navigation (and Hotwire Native), " \
-          "and Superglue renders its pages with React."
+          "and Superglue renders its pages with React. --no-turbo for the standalone navigator."
 
       class_option :svgr,
         type: :boolean,
@@ -281,7 +281,7 @@ module Superglue
           say "  TypeScript: no (--typescript to enable)"
         end
         say "  SVGR:       #{@use_svgr ? "yes (--no-svgr to disable)" : "no (--svgr to enable)"}"
-        say "  Navigator:  #{@use_turbo ? "Turbo (without --turbo for the standalone navigator)" : "standalone (--turbo for the Turbo navigator)"}"
+        say "  Navigator:  #{@use_turbo ? "Turbo (--no-turbo for the standalone navigator)" : "standalone (drop --no-turbo for the Turbo navigator)"}"
         say ""
       end
 
