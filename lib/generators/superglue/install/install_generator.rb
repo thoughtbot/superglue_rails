@@ -23,9 +23,9 @@ module Superglue
       class_option :validator,
         type: :string,
         default: "auto",
-        desc: "Runtime type validator to use (deepkit, typia). Pass --no-validator to skip it. " \
-          "auto picks typia on TypeScript 7 or later (or when TypeScript is not installed yet) " \
-          "and deepkit on TypeScript 6 or earlier."
+        desc: "Runtime type validator to use (typia). Pass --no-validator to skip it. " \
+          "auto picks typia on TypeScript 7.1 or later (or when TypeScript is not installed yet), " \
+          "and no validator on earlier TypeScript."
 
       class_option :turbo,
         type: :boolean,
@@ -85,7 +85,7 @@ module Superglue
       private
 
       BUNDLERS = %w[esbuild bun rollup webpack].freeze
-      VALIDATORS = %w[deepkit typia none].freeze
+      VALIDATORS = %w[typia none].freeze
 
       def detect_bundler
         if File.exist?("webpack.config.js")
@@ -112,17 +112,14 @@ module Superglue
         false
       end
 
-      # typia's ttsc toolchain needs TypeScript 7's native compiler, while
-      # deepkit's type compiler needs the JavaScript compiler API that
-      # TypeScript 7 removed.
-      TYPIA_MIN_TYPESCRIPT = 7
-      DEEPKIT_MAX_TYPESCRIPT = 6
+      # typia's ttsc toolchain needs TypeScript 7.1's native compiler.
+      TYPIA_MIN_TYPESCRIPT = Gem::Version.new("7.1")
       AUTO_VALIDATOR = "auto"
 
       def resolve_choices
         @bundler = resolve_bundler
         @use_typescript = options["typescript"]
-        @typescript_major = detect_typescript_major
+        @typescript_version = detect_typescript_version
         @validator = resolve_validator
         @use_svgr = options["svgr"]
         @use_turbo = options["turbo"]
@@ -152,12 +149,16 @@ module Superglue
       # The major version of the project's TypeScript: the installed package
       # first, then the range declared in package.json. nil when TypeScript is
       # not part of the project yet, or its range has no version (e.g. "latest").
-      def detect_typescript_major
+      # The installed TypeScript version, or the one its declared range
+      # starts at, or nil when neither names a version.
+      def detect_typescript_version
         installed_version = installed_typescript_version
         declared_range = declared_typescript_range
-        version = installed_version || declared_range
+        version_number = (installed_version || declared_range).to_s[/\d+(\.\d+)*/]
 
-        version.to_s[/\d+/]&.to_i
+        if version_number
+          Gem::Version.new(version_number)
+        end
       end
 
       def installed_typescript_version
@@ -200,37 +201,33 @@ module Superglue
       end
 
       def default_validator
-        typescript_supports_typia = @typescript_major.nil? || @typescript_major >= TYPIA_MIN_TYPESCRIPT
-
-        if typescript_supports_typia
+        if typescript_supports_typia?
           "typia"
         else
-          "deepkit"
+          "none"
         end
       end
 
+      def typescript_supports_typia?
+        @typescript_version.nil? || @typescript_version >= TYPIA_MIN_TYPESCRIPT
+      end
+
       def ensure_validator_supported(validator)
-        typescript_detected = !@typescript_major.nil?
-        typia_unsupported = validator == "typia" && typescript_detected && @typescript_major < TYPIA_MIN_TYPESCRIPT
-        deepkit_unsupported = validator == "deepkit" && typescript_detected && @typescript_major > DEEPKIT_MAX_TYPESCRIPT
+        typia_unsupported = validator == "typia" && !typescript_supports_typia?
 
         if !VALIDATORS.include?(validator)
           raise Thor::Error, "Unknown validator '#{validator}'. Must be one of: #{VALIDATORS.join(", ")}"
         elsif typia_unsupported
-          raise Thor::Error, "typia requires TypeScript #{TYPIA_MIN_TYPESCRIPT} or later, found TypeScript #{@typescript_major}"
-        elsif deepkit_unsupported
-          raise Thor::Error, "deepkit requires TypeScript #{DEEPKIT_MAX_TYPESCRIPT} or earlier, found TypeScript #{@typescript_major}"
+          raise Thor::Error, "typia requires TypeScript #{TYPIA_MIN_TYPESCRIPT} or later, found TypeScript #{@typescript_version}"
         end
       end
 
       # The TypeScript package to install, or nil to keep the project's own.
       # Re-adding an existing typescript would upgrade it to the latest release.
       def typescript_package
-        typescript_missing = @typescript_major.nil?
+        typescript_missing = @typescript_version.nil?
 
-        if typescript_missing && @validator == "deepkit"
-          "typescript@^#{DEEPKIT_MAX_TYPESCRIPT}"
-        elsif typescript_missing
+        if typescript_missing
           "typescript@^#{TYPIA_MIN_TYPESCRIPT}"
         end
       end
@@ -260,15 +257,19 @@ module Superglue
 
       def say_choices
         bundler_source = options["bundler"] ? "from --bundler" : "detected"
-        typescript_source = if @typescript_major
-          "TypeScript #{@typescript_major} detected"
+        typescript_source = if @typescript_version
+          "TypeScript #{@typescript_version} detected"
         else
           "will install #{typescript_package}"
         end
-        validator_source = case options["validator"]
-        when AUTO_VALIDATOR then typescript_source
-        when nil then "from --no-validator"
-        else "from --validator"
+        validator_source = if options["validator"] == AUTO_VALIDATOR && !typescript_supports_typia?
+          "#{typescript_source}; typia needs TypeScript #{TYPIA_MIN_TYPESCRIPT} or later"
+        elsif options["validator"] == AUTO_VALIDATOR
+          typescript_source
+        elsif options["validator"].nil?
+          "from --no-validator"
+        else
+          "from --validator"
         end
 
         say ""
@@ -276,7 +277,7 @@ module Superglue
         say "  Bundler:    #{@bundler} (#{bundler_source}; change with --bundler)"
         if @use_typescript
           say "  TypeScript: yes (#{typescript_source}; --no-typescript for JavaScript)"
-          say "  Validator:  #{@validator} (#{validator_source}; change with --validator=deepkit|typia or --no-validator)"
+          say "  Validator:  #{@validator} (#{validator_source}; change with --validator=typia or --no-validator)"
         else
           say "  TypeScript: no (--typescript to enable)"
         end
@@ -309,7 +310,6 @@ module Superglue
         case @bundler
         when "esbuild"
           template_name = bundler_template_for("esbuild", "js/build.mjs", {
-            "deepkit" => "ts/build.deepkit.mjs",
             "typia" => "ts/build.typia.mjs",
             "none" => "ts/build.mjs"
           })
@@ -317,7 +317,6 @@ module Superglue
           copy_file "#{__dir__}/templates/#{template_name}", "build.mjs"
         when "bun"
           template_name = bundler_template_for("bun", "bun/bun.config.js", {
-            "deepkit" => "bun/bun.config.deepkit.js",
             "typia" => "bun/bun.config.typia.js",
             "none" => "bun/bun.config.ts.js"
           })
@@ -325,7 +324,6 @@ module Superglue
           copy_file "#{__dir__}/templates/#{template_name}", "bun.config.js"
         when "webpack"
           template_name = bundler_template_for("webpack", "webpack/webpack.config.js", {
-            "deepkit" => "webpack/webpack.config.deepkit.js",
             "typia" => "webpack/webpack.config.typia.js",
             "none" => "webpack/webpack.config.ts.js"
           })
@@ -333,7 +331,6 @@ module Superglue
           copy_file "#{__dir__}/templates/#{template_name}", "webpack.config.js"
         when "rollup"
           template_name = bundler_template_for("rollup", "rollup/rollup.config.js", {
-            "deepkit" => "rollup/rollup.config.deepkit.js",
             "typia" => "rollup/rollup.config.typia.js",
             "none" => "rollup/rollup.config.ts.js"
           })
@@ -369,10 +366,7 @@ module Superglue
           run "yarn add -D #{typescript_dev_packages.compact.join(" ")}"
         end
 
-        if @validator == "deepkit"
-          say "Installing Deepkit for runtime type validation"
-          run "yarn add -D @deepkit/core #{superglue_peer_packages("@deepkit/type", "@deepkit/type-compiler", "unplugin").join(" ")}"
-        elsif @validator == "typia"
+        if @validator == "typia"
           say "Installing Typia and ttsc for runtime type validation"
           run "yarn add -D #{superglue_peer_packages("typia", "ttsc", "@ttsc/unplugin").join(" ")}"
         end
@@ -433,12 +427,7 @@ module Superglue
         say "Copying tsconfig.json"
         copy_file "#{__dir__}/templates/ts/tsconfig.json", "tsconfig.json"
 
-        if @validator == "deepkit"
-          say "Enabling Deepkit reflection in tsconfig.json"
-          inject_into_file "tsconfig.json", before: /\n\}$/ do
-            ",\n  \"reflection\": true"
-          end
-        elsif @validator == "typia"
+        if @validator == "typia"
           say "Adding Superglue typia plugin to tsconfig.json"
           inject_into_file "tsconfig.json", after: /"compilerOptions": \{/ do
             "\n    \"plugins\": [{ \"transform\": \"@thoughtbot/superglue/typia\" }],"
@@ -627,8 +616,7 @@ module Superglue
       end
 
       def add_validator_to_ssr_build
-        plugin_call = (@validator == "deepkit") ? "deepkitPlugin()" : "ttscPlugin()"
-        dev_only_plugin = "...(process.env.NODE_ENV === 'production' ? [] : [#{plugin_call}])"
+        dev_only_plugin = "...(process.env.NODE_ENV === 'production' ? [] : [ttscPlugin()])"
         plugin_import = ssr_validator_import
 
         case @bundler
@@ -653,14 +641,6 @@ module Superglue
 
       def ssr_validator_import
         case [@validator, @bundler]
-        when ["deepkit", "esbuild"]
-          "import { esbuild as deepkitPlugin } from '@thoughtbot/superglue/deepkit'\n"
-        when ["deepkit", "bun"]
-          "import { bun as deepkitPlugin } from '@thoughtbot/superglue/deepkit'\n"
-        when ["deepkit", "webpack"]
-          "const { webpack: deepkitPlugin } = require(\"@thoughtbot/superglue/deepkit\")\n"
-        when ["deepkit", "rollup"]
-          "import { rollup as deepkitPlugin } from \"@thoughtbot/superglue/deepkit\"\n"
         when ["typia", "esbuild"]
           "import ttsc from '@ttsc/unplugin'\nconst ttscPlugin = ttsc.esbuild\n"
         when ["typia", "bun"]

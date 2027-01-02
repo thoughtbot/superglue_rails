@@ -52,19 +52,14 @@ jobs:
         navigator: [turbo, standalone]
         validator: ["none"]
         svgr: ["0"]
-        # The generator's defaults: the Turbo navigator, a validator picked
-        # from TypeScript (typia
-        # on a fresh app) and SVGR. deepkit covers the other validator on
-        # esbuild and on rollup, whose plugin order decides whether it sees
-        # the TypeScript source. ttsc bundles its own Go toolchain, so no
-        # setup-go.
+        # The generator's defaults: the Turbo navigator, typia (picked on a
+        # fresh app, which gets TypeScript 7.1) and SVGR. ttsc bundles its
+        # own Go toolchain, so no setup-go.
         include:
           - { bundler: esbuild, typescript: "1", navigator: turbo, validator: auto, svgr: "1" }
           - { bundler: bun, typescript: "1", navigator: turbo, validator: auto, svgr: "1" }
           - { bundler: webpack, typescript: "1", navigator: turbo, validator: auto, svgr: "1" }
           - { bundler: rollup, typescript: "1", navigator: turbo, validator: auto, svgr: "1" }
-          - { bundler: esbuild, typescript: "1", navigator: turbo, validator: deepkit, svgr: "1" }
-          - { bundler: rollup, typescript: "1", navigator: turbo, validator: deepkit, svgr: "1" }
     runs-on: "ubuntu-latest"
 
     steps:

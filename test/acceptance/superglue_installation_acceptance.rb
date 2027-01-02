@@ -16,7 +16,7 @@ VERSION = File.read(File.expand_path("../../VERSION", __dir__)).strip
 SERVER_PORT = "3000"
 
 USE_TYPESCRIPT = ENV["USE_TYPESCRIPT"] == "1"
-# none (--no-validator), auto (the generator's default), deepkit or typia
+# none (--no-validator), auto (the generator's default) or typia
 VALIDATOR = ENV.fetch("VALIDATOR", "none")
 USE_SVGR = ENV["USE_SVGR"] == "1"
 # turbo (--turbo, the generator's default) or standalone (--no-turbo)

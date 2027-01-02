@@ -16,29 +16,29 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     assert choices[:use_typescript]
     assert_equal "typia", choices[:validator]
     assert choices[:use_svgr]
-    assert_equal "typescript@^7", choices[:typescript_package]
+    assert_equal "typescript@^7.1", choices[:typescript_package]
   end
 
-  test "defaults to deepkit on TypeScript 5" do
+  test "installs no validator on TypeScript 5" do
     write_package_json
     install_typescript("5.9.3")
 
     choices = resolve_choices
 
-    assert_equal "deepkit", choices[:validator]
+    assert_equal "none", choices[:validator]
     assert_nil choices[:typescript_package]
   end
 
-  test "defaults to deepkit on TypeScript 6" do
-    write_package_json
-    install_typescript("6.0.3")
-
-    assert_equal "deepkit", resolve_choices[:validator]
-  end
-
-  test "defaults to typia on TypeScript 7" do
+  test "installs no validator on TypeScript 7.0" do
     write_package_json
     install_typescript("7.0.2")
+
+    assert_equal "none", resolve_choices[:validator]
+  end
+
+  test "defaults to typia on TypeScript 7.1" do
+    write_package_json
+    install_typescript("7.1.2")
 
     choices = resolve_choices
 
@@ -51,13 +51,13 @@ class InstallGeneratorTest < Rails::Generators::TestCase
 
     choices = resolve_choices
 
-    assert_equal "deepkit", choices[:validator]
+    assert_equal "none", choices[:validator]
     assert_nil choices[:typescript_package]
   end
 
   test "prefers the installed version over the declared range" do
     write_package_json(typescript: "^5.4.2")
-    install_typescript("7.0.2")
+    install_typescript("7.1.2")
 
     assert_equal "typia", resolve_choices[:validator]
   end
@@ -68,16 +68,7 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     choices = resolve_choices
 
     assert_equal "typia", choices[:validator]
-    assert_equal "typescript@^7", choices[:typescript_package]
-  end
-
-  test "installs TypeScript 6 for deepkit without TypeScript installed" do
-    write_package_json
-
-    choices = resolve_choices("--validator=deepkit")
-
-    assert_equal "deepkit", choices[:validator]
-    assert_equal "typescript@^6", choices[:typescript_package]
+    assert_equal "typescript@^7.1", choices[:typescript_package]
   end
 
   test "raises for typia on TypeScript 5" do
@@ -86,16 +77,15 @@ class InstallGeneratorTest < Rails::Generators::TestCase
 
     error = assert_raises(Thor::Error) { resolve_choices("--validator=typia") }
 
-    assert_equal "typia requires TypeScript 7 or later, found TypeScript 5", error.message
+    assert_equal "typia requires TypeScript 7.1 or later, found TypeScript 5.9.3", error.message
   end
 
-  test "raises for deepkit on TypeScript 7" do
+  test "no longer offers deepkit" do
     write_package_json
-    install_typescript("7.0.2")
 
     error = assert_raises(Thor::Error) { resolve_choices("--validator=deepkit") }
 
-    assert_equal "deepkit requires TypeScript 6 or earlier, found TypeScript 7", error.message
+    assert_equal "Unknown validator 'deepkit'. Must be one of: typia, none", error.message
   end
 
   test "raises for an unknown validator" do
@@ -108,7 +98,7 @@ class InstallGeneratorTest < Rails::Generators::TestCase
 
   test "disables the validator with --no-validator" do
     write_package_json
-    install_typescript("7.0.2")
+    install_typescript("7.1.2")
 
     choices = resolve_choices("--no-validator")
 
