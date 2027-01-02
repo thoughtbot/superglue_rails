@@ -43,26 +43,28 @@ jobs:
           retention-days: 7
 
   acceptance:
-    name: Acceptance - ${{ matrix.bundler }}${{ matrix.typescript == '1' && ' (TS)' || '' }}${{ matrix.validator != 'none' && format(' {0}', matrix.validator) || '' }}${{ matrix.svgr == '1' && ' svgr' || '' }}
+    name: Acceptance - ${{ matrix.bundler }}${{ matrix.navigator == 'standalone' && ' standalone' || '' }}${{ matrix.typescript == '1' && ' (TS)' || '' }}${{ matrix.validator != 'none' && format(' {0}', matrix.validator) || '' }}${{ matrix.svgr == '1' && ' svgr' || '' }}
     strategy:
       fail-fast: false
       matrix:
         bundler: [esbuild, bun, webpack, rollup]
         typescript: ["0", "1"]
+        navigator: [turbo, standalone]
         validator: ["none"]
         svgr: ["0"]
-        # The generator's defaults: a validator picked from TypeScript (typia
+        # The generator's defaults: the Turbo navigator, a validator picked
+        # from TypeScript (typia
         # on a fresh app) and SVGR. deepkit covers the other validator on
         # esbuild and on rollup, whose plugin order decides whether it sees
         # the TypeScript source. ttsc bundles its own Go toolchain, so no
         # setup-go.
         include:
-          - { bundler: esbuild, typescript: "1", validator: auto, svgr: "1" }
-          - { bundler: bun, typescript: "1", validator: auto, svgr: "1" }
-          - { bundler: webpack, typescript: "1", validator: auto, svgr: "1" }
-          - { bundler: rollup, typescript: "1", validator: auto, svgr: "1" }
-          - { bundler: esbuild, typescript: "1", validator: deepkit, svgr: "1" }
-          - { bundler: rollup, typescript: "1", validator: deepkit, svgr: "1" }
+          - { bundler: esbuild, typescript: "1", navigator: turbo, validator: auto, svgr: "1" }
+          - { bundler: bun, typescript: "1", navigator: turbo, validator: auto, svgr: "1" }
+          - { bundler: webpack, typescript: "1", navigator: turbo, validator: auto, svgr: "1" }
+          - { bundler: rollup, typescript: "1", navigator: turbo, validator: auto, svgr: "1" }
+          - { bundler: esbuild, typescript: "1", navigator: turbo, validator: deepkit, svgr: "1" }
+          - { bundler: rollup, typescript: "1", navigator: turbo, validator: deepkit, svgr: "1" }
     runs-on: "ubuntu-latest"
 
     steps:
@@ -70,7 +72,9 @@ jobs:
       - uses: actions/checkout@v3
         with:
           repository: thoughtbot/superglue
-          ref: v2
+          # The Turbo navigator isn't on v2 yet. Back to v2 once
+          # navigate-to-key-only is merged.
+          ref: navigate-to-key-only
           path: superglue
       - uses: actions/setup-node@v4
         with:
@@ -89,6 +93,7 @@ jobs:
           USE_TYPESCRIPT=${{ matrix.typescript }}
           VALIDATOR=${{ matrix.validator }}
           USE_SVGR=${{ matrix.svgr }}
+          NAVIGATOR=${{ matrix.navigator }}
           ruby -Ilib:test test/acceptance/superglue_installation_acceptance.rb
           --name test_ssr_with_${{ matrix.bundler }}
       - name: Kill orphaned processes
@@ -96,11 +101,12 @@ jobs:
         run: lsof -ti:3000 | xargs kill -9 2>/dev/null || true
 
   acceptance-e2e:
-    name: Acceptance - E2E${{ matrix.typescript == '1' && ' (TS)' || '' }}
+    name: Acceptance - E2E${{ matrix.navigator == 'standalone' && ' standalone' || '' }}${{ matrix.typescript == '1' && ' (TS)' || '' }}
     strategy:
       fail-fast: false
       matrix:
         typescript: ["0", "1"]
+        navigator: [turbo, standalone]
     runs-on: "ubuntu-latest"
 
     steps:
@@ -108,7 +114,9 @@ jobs:
       - uses: actions/checkout@v3
         with:
           repository: thoughtbot/superglue
-          ref: v2
+          # The Turbo navigator isn't on v2 yet. Back to v2 once
+          # navigate-to-key-only is merged.
+          ref: navigate-to-key-only
           path: superglue
       - uses: actions/setup-node@v4
         with:
@@ -125,6 +133,7 @@ jobs:
           BUNDLE_GEMFILE=''
           SUPERGLUE_DIR=${{ github.workspace }}/superglue
           USE_TYPESCRIPT=${{ matrix.typescript }}
+          NAVIGATOR=${{ matrix.navigator }}
           ruby -Ilib:test test/acceptance/superglue_installation_acceptance.rb
           --name test_installation
       - name: Kill orphaned processes
